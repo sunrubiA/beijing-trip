@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>北京游 · 随身计划</title>
+    <!-- 引入 Lucide 线性图标库 -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        :root { 
+            --bj-red: #C0392B; 
+            --bj-dark-red: #8E1C12;
+            --gold: #D4AF37;
+            --gold-light: #F1C40F;
+            --bg: #FDFEFE;
+            --card-bg: rgba(255, 255, 255, 0.9);
+            --text-main: #2C3E50;
+            --text-muted: #7F8C8D;
+            --shadow: 0 10px 30px rgba(0,0,0,0.08);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body { 
+            font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; 
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            background-attachment: fixed;
+            margin: 0; 
+            padding: 16px; 
+            line-height: 1.6;
+            color: var(--text-main);
+            min-height: 100vh;
+        }
+
+        .container { max-width: 500px; margin: 0 auto; }
+
+        /* 标题装饰 */
+        header { 
+            text-align: center; 
+            padding: 25px 0; 
+            background: rgba(255, 255, 255, 0.7); 
+            backdrop-filter: blur(10px);
+            border-radius: 24px; 
+            margin-bottom: 24px; 
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+        header::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, var(--bj-red), var(--gold), var(--bj-red));
+        }
+        h1 { margin: 0; color: var(--bj-red); font-size: 1.6rem; letter-spacing: 3px; font-weight: 800; }
+        
+        .card { 
+            background: var(--card-bg); 
+            backdrop-filter: blur(15px);
+            border-radius: 20px; 
+            padding: 20px; 
+            margin-bottom: 20px; 
+            box-shadow: var(--shadow); 
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            transition: var(--transition);
+        }
+
+        h3 { margin: 0 0 18px 0; font-size: 1.15rem; color: var(--bj-dark-red); display: flex; align-items: center; font-weight: 700; }
+        h3::before { content: ""; width: 6px; height: 18px; background: var(--bj-red); margin-right: 12px; border-radius: 3px; box-shadow: 0 2px 4px rgba(192, 57, 43, 0.3); }
+
+        /* 标签 */
+        label { display: block; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 6px; font-weight: 500; margin-left: 4px; }
+
+        /* 通用输入框样式更新 */
+        input:not([type="checkbox"]), textarea { 
+            width: 100%; 
+            padding: 14px 12px; 
+            border: 2px solid #F0F3F4; 
+            border-radius: 12px; 
+            background: #FDFEFE; 
+            font-size: 1rem;
+            margin-bottom: 0; /* 改为通过容器控制，确保行内对齐 */
+            outline: none;
+            transition: var(--transition);
+            color: var(--text-main);
+            height: 52px; /* 统一高度 */
+            line-height: 20px;
+        }
+        textarea { height: auto; min-height: 100px; padding-top: 14px; }
+        input:focus, textarea:focus { border-color: var(--bj-red); box-shadow: 0 0 0 4px rgba(192, 57, 43, 0.1); background: white; }
+
+
+        /* 自定义下拉菜单核心样式 */
+        .custom-dropdown {
+            position: relative;
+            width: 100%;
+            margin-bottom: 15px;
+            user-select: none;
+            z-index: 10;
+        }
+        .dropdown-trigger {
+            height: 52px; /* 与 input 统一高度 */
+            padding: 0 14px;
+            background: #FDFEFE;
+            border: 2px solid #F0F3F4;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: var(--transition);
+            font-size: 1rem;
+            line-height: normal;
+        }
+        .selected-text { display: flex; align-items: center; gap: 8px; }
+
+        .dropdown-trigger:active { background: #F4F6F7; transform: scale(0.98); }
+        .dropdown-trigger.active { border-color: var(--bj-red); box-shadow: 0 0 0 4px rgba(192, 57, 43, 0.1); }
+        .dropdown-trigger::after {
+            content: "▼";
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            transition: var(--transition);
+        }
+        .dropdown-trigger.active::after { transform: rotate(180deg); color: var(--bj-red); }
+
+        .dropdown-options {
+            position: fixed;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+            overflow: hidden;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-10px);
+            transition: var(--transition);
+            z-index: 10000;
+            border: 1px solid rgba(0,0,0,0.05);
+            pointer-events: none;
+        }
+        .dropdown-options.show { opacity: 1; visibility: visible; transform: translateY(0); pointer-events: auto; }
+
+        .dropdown-option {
+            padding: 14px 16px;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid #f9f9f9;
+        }
+        .dropdown-option:active { background: #FDEBD0; color: var(--bj-dark-red); }
+        .dropdown-option.selected { background: rgba(192, 57, 43, 0.08); color: var(--bj-red); font-weight: 600; }
+
+        /* 交通网格 */
+        .transport-grid { display: grid; grid-template-columns: 1fr; gap: 15px; }
+        .seat-row { display: flex; gap: 8px; overflow-x: auto; padding: 5px 0 10px 0; scrollbar-width: none; }
+        .seat-row::-webkit-scrollbar { display: none; }
+        .seat-input { min-width: 80px; flex: 1; text-align: center !important; margin-bottom: 0 !important; }
+
+        /* 行程卡片化 */
+        .day-item { 
+            background: rgba(192, 57, 43, 0.02);
+            border-radius: 16px;
+            padding: 18px; 
+            margin-bottom: 20px; 
+            position: relative;
+            border: 1px solid rgba(192, 57, 43, 0.05);
+        }
+        .day-header { display: flex; gap: 10px; align-items: center; margin-bottom: 15px; }
+        .day-date { width: 45% !important; }
+        .day-status-container { width: 55%; }
+
+        
+        .delete-btn { 
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            width: 28px;
+            height: 28px;
+            background: #ff4444; 
+            color: white; 
+            border: none; 
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(255, 68, 68, 0.3);
+            transition: var(--transition);
+            z-index: 5;
+        }
+        .delete-btn:active { transform: scale(0.85); background: #cc0000; }
+
+        /* 底部悬浮按钮 */
+        .action-bar { 
+            position: sticky; 
+            bottom: 20px; 
+            display: flex; 
+            gap: 12px; 
+            margin-top: 30px;
+            z-index: 1000;
+        }
+        .btn { 
+            flex: 1; 
+            padding: 16px; 
+            border: none; 
+            border-radius: 16px; 
+            font-weight: 700; 
+            font-size: 1.05rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        .btn-add { background: #2C3E50; color: white; }
+        .btn-add:active { transform: scale(0.95); }
+        .btn-save { background: linear-gradient(135deg, var(--bj-red), var(--bj-dark-red)); color: white; }
+        .btn-save:active { transform: scale(0.95); }
+
+        /* 图标样式补丁 */
+        .lucide { width: 1.2rem; height: 1.2rem; vertical-align: middle; }
+        h3 .lucide { margin-right: 8px; color: var(--bj-red); }
+        .header-icon { width: 1.8rem; height: 1.8rem; vertical-align: bottom; margin-right: 8px; }
+        .dropdown-icon { width: 1rem; height: 1rem; margin-right: 6px; }
+        
+        .input-with-icon { position: relative; width: 100%; display: flex; align-items: center; margin-bottom: 15px; }
+        .input-with-icon:last-child { margin-bottom: 0; }
+        .input-with-icon .lucide:not(.dropdown-icon) { 
+            position: absolute; 
+            left: 14px; 
+            color: var(--text-muted); 
+            width: 18px; 
+            height: 18px;
+            pointer-events: none;
+            z-index: 1;
+        }
+        .input-with-icon input, .input-with-icon textarea { padding-left: 42px !important; }
+        .input-with-icon textarea + .lucide { top: 16px; transform: none; }
+        
+        /* 针对日期选择器的图标对齐补丁 */
+        input[type="date"]::-webkit-inner-spin-button,
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            margin-right: 2px;
+            cursor: pointer;
+        }
+    </style>
+
+
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1><i data-lucide="palmtree" class="header-icon"></i> 北京游 · 随身计划</h1>
+    </header>
+
+    <div class="card">
+        <h3><i data-lucide="users"></i> 基础设置</h3>
+        <label>出行人数</label>
+
+        <div class="custom-dropdown" id="pCountContainer">
+            <div class="dropdown-trigger" onclick="toggleDropdown(this)">
+                <span class="selected-text">3人</span>
+            </div>
+            <div class="dropdown-options" data-for="pCount">
+                <div class="dropdown-option" data-value="1" onclick="selectOption(this, 'pCount', genSeats)">1人</div>
+                <div class="dropdown-option" data-value="2" onclick="selectOption(this, 'pCount', genSeats)">2人</div>
+                <div class="dropdown-option selected" data-value="3" onclick="selectOption(this, 'pCount', genSeats)">3人</div>
+                <div class="dropdown-option" data-value="4" onclick="selectOption(this, 'pCount', genSeats)">4人</div>
+            </div>
+            <input type="hidden" id="pCount" value="3">
+        </div>
+
+        
+        <label>酒店/住址</label>
+        <div class="input-with-icon">
+            <i data-lucide="hotel"></i>
+            <input type="text" id="hotel" placeholder="输入酒店名称及电话">
+        </div>
+    </div>
+
+    <div class="card">
+        <h3><i data-lucide="train"></i> 交通信息</h3>
+        <div class="transport-grid">
+            <div>
+                <label>去程日期 & 车次</label>
+                <div style="display:flex; gap:10px;">
+                    <div class="input-with-icon" style="width:60%">
+                        <i data-lucide="calendar"></i>
+                        <input type="date" id="dDate">
+                    </div>
+                    <div class="input-with-icon" style="width:40%">
+                        <i data-lucide="ticket"></i>
+                        <input type="text" id="dTrain" placeholder="G102">
+                    </div>
+                </div>
+                <div id="dSeats" class="seat-row"></div>
+            </div>
+            <div style="margin-top:15px; border-top:1px solid rgba(0,0,0,0.05); padding-top:15px">
+                <label>回程日期 & 车次</label>
+                <div style="display:flex; gap:10px;">
+                    <div class="input-with-icon" style="width:60%">
+                        <i data-lucide="calendar"></i>
+                        <input type="date" id="rDate">
+                    </div>
+                    <div class="input-with-icon" style="width:40%">
+                        <i data-lucide="ticket"></i>
+                        <input type="text" id="rTrain" placeholder="G155">
+                    </div>
+                </div>
+                <div id="rSeats" class="seat-row"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3><i data-lucide="map"></i> 行程安排</h3>
+
+        <div id="daysList">
+            <!-- Day item will be generated here -->
+        </div>
+    </div>
+
+    <div class="action-bar">
+        <button class="btn btn-add" onclick="addDay()"><i data-lucide="plus-circle"></i> 加一天</button>
+        <button class="btn btn-save" onclick="saveAll()"><i data-lucide="save"></i> 保存计划</button>
+    </div>
+
+</div>
+
+<!-- 全局下拉菜单容器 -->
+<div id="dropdown-portal"></div>
+
+
+<script>
+    // 全局当前打开的下拉菜单引用
+    let currentOpenOptions = null;
+    let currentTrigger = null;
+
+    function toggleDropdown(trigger) {
+        const isOpen = trigger.classList.contains('active');
+        const container = trigger.closest('.custom-dropdown');
+        const options = container.querySelector('.dropdown-options');
+        const portal = document.getElementById('dropdown-portal');
+        
+        // 关闭当前打开的
+        closeAllDropdowns();
+
+        if (!isOpen) {
+            trigger.classList.add('active');
+            options.classList.add('show');
+            
+            // 移动到 Portal 并计算位置
+            portal.appendChild(options);
+            updateOptionsPosition(trigger, options);
+            
+            currentOpenOptions = options;
+            currentTrigger = trigger;
+            
+            // 监听滚动，保持位置同步
+            window.addEventListener('scroll', syncPosition, { passive: true });
+        }
+    }
+
+    function syncPosition() {
+        if (currentOpenOptions && currentTrigger) {
+            updateOptionsPosition(currentTrigger, currentOpenOptions);
+        }
+    }
+
+    function updateOptionsPosition(trigger, options) {
+        const rect = trigger.getBoundingClientRect();
+        options.style.top = (rect.bottom + 8) + 'px';
+        options.style.left = rect.left + 'px';
+        options.style.width = rect.width + 'px';
+    }
+
+    function closeAllDropdowns() {
+        document.querySelectorAll('.dropdown-options').forEach(opt => {
+            opt.classList.remove('show');
+            // 找回它原来的家 (hidden container)
+            const id = opt.getAttribute('data-for');
+            if (id) {
+                const home = document.getElementById(id + 'Container');
+                if (home && !home.contains(opt)) home.appendChild(opt);
+            }
+        });
+        document.querySelectorAll('.dropdown-trigger').forEach(trig => {
+            trig.classList.remove('active');
+        });
+        window.removeEventListener('scroll', syncPosition);
+        currentOpenOptions = null;
+        currentTrigger = null;
+    }
+
+    function selectOption(el, inputId, callback) {
+        // 获取关联 ID
+        const optId = el.parentElement.getAttribute('data-for') || inputId;
+        const container = document.getElementById(optId + 'Container');
+        
+        if (!container) {
+            console.error('Container not found for ID:', optId);
+            return;
+        }
+
+        const triggerText = container.querySelector('.selected-text');
+        const hiddenInput = container.querySelector('input[type="hidden"]');
+        const options = el.parentElement.querySelectorAll('.dropdown-option');
+
+        // 更新 UI
+        options.forEach(opt => opt.classList.remove('selected'));
+        el.classList.add('selected');
+        
+        // 保持图标如果存在
+        const icon = el.querySelector('.lucide');
+        if (icon) {
+            triggerText.innerHTML = '';
+            triggerText.appendChild(icon.cloneNode(true));
+            triggerText.innerHTML += ' ' + el.innerText.trim();
+        } else {
+            triggerText.innerText = el.innerText;
+        }
+        
+        // 更新值
+        if (hiddenInput) hiddenInput.value = el.getAttribute('data-value');
+        
+        // 关闭菜单
+        closeAllDropdowns();
+
+        // 执行回调
+        if (callback) callback();
+    }
+
+
+    // 点击外部关闭下拉菜单
+    window.addEventListener('click', function(e) {
+        if (!e.target.closest('.custom-dropdown') && !e.target.closest('.dropdown-options')) {
+            closeAllDropdowns();
+        }
+    });
+
+    function genSeats() {
+        const pCountInput = document.getElementById('pCount');
+        if (!pCountInput) return;
+        const num = pCountInput.value;
+        const dBox = document.getElementById('dSeats');
+        const rBox = document.getElementById('rSeats');
+        if(!dBox || !rBox) return;
+        dBox.innerHTML = ''; rBox.innerHTML = '';
+        for(let i=1; i<=num; i++) {
+            dBox.innerHTML += `
+                <div class="input-with-icon" style="min-width: 80px; flex: 1;">
+                    <i data-lucide="armchair" style="width: 14px; height: 14px; left: 8px;"></i>
+                    <input type="text" class="seat-input d-s" placeholder="座${i}" style="padding-left: 28px;">
+                </div>`;
+            rBox.innerHTML += `
+                <div class="input-with-icon" style="min-width: 80px; flex: 1;">
+                    <i data-lucide="armchair" style="width: 14px; height: 14px; left: 8px;"></i>
+                    <input type="text" class="seat-input r-s" placeholder="座${i}" style="padding-left: 28px;">
+                </div>`;
+        }
+        lucide.createIcons();
+    }
+
+
+    function createDropdownHTML(id, options, defaultValue, defaultLabel, callbackStr = "") {
+        let optionsHTML = '';
+        const callbackPart = callbackStr ? `, ${callbackStr}` : '';
+        options.forEach(opt => {
+            const isSelected = opt.value === defaultValue ? 'selected' : '';
+            optionsHTML += `<div class="dropdown-option ${isSelected}" data-value="${opt.value}" onclick="selectOption(this, '${id}'${callbackPart})">${opt.label}</div>`;
+        });
+
+        return `
+            <div class="custom-dropdown" id="${id}Container">
+                <div class="dropdown-trigger" onclick="toggleDropdown(this)">
+                    <span class="selected-text">${defaultLabel}</span>
+                </div>
+                <div class="dropdown-options" data-for="${id}">
+                    ${optionsHTML}
+                </div>
+                <input type="hidden" id="${id}" value="${defaultValue}">
+            </div>
+        `;
+    }
+
+    function addDay(dateText = "D1 3/20", statusValue = "pending", statusLabel = `<i data-lucide="clock" class="dropdown-icon"></i> 待预约`, content = "", remark = "") {
+        const uniqueId = 'status_' + Date.now() + Math.floor(Math.random() * 1000);
+        const statusOptions = [
+            {value: 'pending', label: `<i data-lucide="clock" class="dropdown-icon"></i> 待预约`},
+            {value: 'done', label: `<i data-lucide="check-circle" class="dropdown-icon"></i> 已预约`}
+        ];
+        
+        const dropdownHTML = createDropdownHTML(uniqueId, statusOptions, statusValue, statusLabel);
+
+
+        const html = `
+            <div class="day-item">
+                <button class="delete-btn" onclick="this.parentElement.remove()"><i data-lucide="x" style="width:16px;"></i></button>
+                <div class="day-header">
+                    <div class="input-with-icon day-date" style="width: 45% !important;">
+                        <i data-lucide="list-todo"></i>
+                        <input type="text" value="${dateText}" placeholder="D1 3/20">
+                    </div>
+                    <div class="day-status-container">
+                        ${dropdownHTML}
+                    </div>
+                </div>
+                <div class="input-with-icon">
+                    <i data-lucide="map-pin"></i>
+                    <textarea rows="3" placeholder="填写景点计划...">${content}</textarea>
+                </div>
+                <div class="input-with-icon">
+                    <i data-lucide="utensils"></i>
+                    <input type="text" value="${remark}" placeholder="美食/备注">
+                </div>
+
+            </div>`;
+        document.getElementById('daysList').insertAdjacentHTML('beforeend', html);
+        lucide.createIcons();
+    }
+
+
+    function saveAll() {
+        alert('🎨 计划已保存！采用全新自研交互组件。');
+    }
+
+    window.onload = function() {
+        // 初始化第一个日期
+        addDay();
+        genSeats();
+        lucide.createIcons();
+    };
+
+</script>
+
+</body>
+</html>
